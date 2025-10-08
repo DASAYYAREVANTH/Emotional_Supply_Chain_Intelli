@@ -212,6 +212,201 @@ def plot_sales_forecast(df, forecast_df):
     return fig
 
 
+def plot_dominant_emotion_distribution(df):
+    """Plot distribution of dominant emotions."""
+    # Calculate dominant emotion for each row
+    emotion_cols = ['emotion_joy', 'emotion_anger', 'emotion_sadness', 
+                    'emotion_fear', 'emotion_surprise']
+    
+    # Find dominant emotion
+    dominant_emotions = []
+    for _, row in df.iterrows():
+        emotions = {col.replace('emotion_', ''): row[col] for col in emotion_cols if col in df.columns}
+        if emotions:
+            dominant = max(emotions, key=emotions.get)
+            dominant_emotions.append(dominant)
+        else:
+            dominant_emotions.append('neutral')
+    
+    # Count occurrences
+    emotion_counts = pd.Series(dominant_emotions).value_counts()
+    
+    # Define colors for emotions
+    emotion_colors = {
+        'joy': '#2ecc71',
+        'anger': '#e74c3c',
+        'sadness': '#3498db',
+        'fear': '#9b59b6',
+        'surprise': '#f39c12',
+        'neutral': '#95a5a6'
+    }
+    
+    colors = [emotion_colors.get(emotion, '#95a5a6') for emotion in emotion_counts.index]
+    
+    # Create pie chart
+    fig = go.Figure(data=[go.Pie(
+        labels=emotion_counts.index.str.capitalize(),
+        values=emotion_counts.values,
+        marker=dict(colors=colors),
+        hole=0.4,
+        textposition='auto',
+        textinfo='label+percent'
+    )])
+    
+    fig.update_layout(
+        title="Dominant Emotion Distribution",
+        height=400,
+        showlegend=True
+    )
+    
+    return fig
+
+
+def plot_dominant_emotion_timeline(df):
+    """Plot dominant emotion changes over time."""
+    emotion_cols = ['emotion_joy', 'emotion_anger', 'emotion_sadness', 
+                    'emotion_fear', 'emotion_surprise']
+    
+    # Find dominant emotion for each date
+    dominant_emotions = []
+    for _, row in df.iterrows():
+        emotions = {col.replace('emotion_', ''): row[col] for col in emotion_cols if col in df.columns}
+        if emotions:
+            dominant = max(emotions, key=emotions.get)
+            dominant_emotions.append(dominant)
+        else:
+            dominant_emotions.append('neutral')
+    
+    df_plot = df.copy()
+    df_plot['dominant_emotion'] = dominant_emotions
+    
+    # Create color mapping
+    emotion_colors = {
+        'joy': '#2ecc71',
+        'anger': '#e74c3c',
+        'sadness': '#3498db',
+        'fear': '#9b59b6',
+        'surprise': '#f39c12',
+        'neutral': '#95a5a6'
+    }
+    
+    # Create numeric encoding for plotting
+    emotion_to_num = {emotion: i for i, emotion in enumerate(emotion_colors.keys())}
+    df_plot['emotion_num'] = df_plot['dominant_emotion'].map(emotion_to_num)
+    df_plot['color'] = df_plot['dominant_emotion'].map(emotion_colors)
+    
+    fig = go.Figure()
+    
+    # Add scatter plot with colors
+    for emotion in emotion_colors.keys():
+        mask = df_plot['dominant_emotion'] == emotion
+        if mask.any():
+            fig.add_trace(go.Scatter(
+                x=df_plot[mask]['date'],
+                y=df_plot[mask]['emotion_num'],
+                mode='markers',
+                name=emotion.capitalize(),
+                marker=dict(
+                    color=emotion_colors[emotion],
+                    size=12,
+                    line=dict(color='white', width=1)
+                ),
+                hovertemplate=f'<b>{emotion.capitalize()}</b><br>Date: %{{x}}<extra></extra>'
+            ))
+    
+    fig.update_layout(
+        title="Dominant Emotion Timeline",
+        xaxis_title="Date",
+        yaxis_title="Emotion",
+        yaxis=dict(
+            tickmode='array',
+            tickvals=list(emotion_to_num.values()),
+            ticktext=[e.capitalize() for e in emotion_to_num.keys()]
+        ),
+        hovermode='closest',
+        height=400,
+        showlegend=True
+    )
+    
+    return fig
+
+
+def plot_emotion_correlation_heatmap(df):
+    """Plot correlation between emotions and sales."""
+    emotion_cols = ['emotion_joy', 'emotion_anger', 'emotion_sadness', 
+                    'emotion_fear', 'emotion_surprise']
+    
+    # Select relevant columns
+    cols_to_correlate = emotion_cols + ['sales', 'emotion_index']
+    cols_to_correlate = [col for col in cols_to_correlate if col in df.columns]
+    
+    # Calculate correlation
+    corr_matrix = df[cols_to_correlate].corr()
+    
+    # Clean column names
+    clean_names = [col.replace('emotion_', '').capitalize() for col in corr_matrix.columns]
+    
+    fig = go.Figure(data=go.Heatmap(
+        z=corr_matrix.values,
+        x=clean_names,
+        y=clean_names,
+        colorscale='RdBu',
+        zmid=0,
+        text=corr_matrix.values.round(2),
+        texttemplate='%{text}',
+        textfont={"size": 10},
+        colorbar=dict(title="Correlation")
+    ))
+    
+    fig.update_layout(
+        title="Emotion-Sales Correlation Matrix",
+        height=500,
+        xaxis={'side': 'bottom'}
+    )
+    
+    return fig
+
+
+def create_emotion_gauge(emotion_score, emotion_name):
+    """Create a gauge chart for emotion intensity."""
+    emotion_colors = {
+        'joy': '#2ecc71',
+        'anger': '#e74c3c',
+        'sadness': '#3498db',
+        'fear': '#9b59b6',
+        'surprise': '#f39c12'
+    }
+    
+    fig = go.Figure(go.Indicator(
+        mode="gauge+number",
+        value=emotion_score * 100,
+        domain={'x': [0, 1], 'y': [0, 1]},
+        title={'text': emotion_name.capitalize(), 'font': {'size': 16}},
+        number={'suffix': "%", 'font': {'size': 24}},
+        gauge={
+            'axis': {'range': [None, 100], 'tickwidth': 1},
+            'bar': {'color': emotion_colors.get(emotion_name, '#95a5a6')},
+            'bgcolor': "white",
+            'borderwidth': 2,
+            'bordercolor': "gray",
+            'steps': [
+                {'range': [0, 33], 'color': '#f8f9fa'},
+                {'range': [33, 66], 'color': '#e9ecef'},
+                {'range': [66, 100], 'color': '#dee2e6'}
+            ],
+            'threshold': {
+                'line': {'color': "red", 'width': 4},
+                'thickness': 0.75,
+                'value': 90
+            }
+        }
+    ))
+    
+    fig.update_layout(height=250, margin=dict(l=10, r=10, t=50, b=10))
+    
+    return fig
+
+
 def main():
     # Header
     st.markdown('<h1 class="main-header">🧠 Emotional Supply Chain Intelligence</h1>', 
@@ -248,8 +443,32 @@ def main():
     warning_threshold = st.sidebar.slider("Warning Threshold", -1.0, 0.0, -0.5, 0.1)
     critical_threshold = st.sidebar.slider("Critical Threshold", -1.0, 0.0, -0.7, 0.1)
     
+    # Calculate dominant emotion
+    emotion_cols = ['emotion_joy', 'emotion_anger', 'emotion_sadness', 
+                    'emotion_fear', 'emotion_surprise']
+    
+    # Get current dominant emotion
+    current_emotions = {col.replace('emotion_', ''): df[col].iloc[-1] 
+                       for col in emotion_cols if col in df.columns}
+    current_dominant = max(current_emotions, key=current_emotions.get) if current_emotions else 'neutral'
+    
+    # Get overall dominant emotion
+    avg_emotions = {col.replace('emotion_', ''): df[col].mean() 
+                   for col in emotion_cols if col in df.columns}
+    overall_dominant = max(avg_emotions, key=avg_emotions.get) if avg_emotions else 'neutral'
+    
+    # Emotion emojis
+    emotion_emojis = {
+        'joy': '😊',
+        'anger': '😠',
+        'sadness': '😢',
+        'fear': '😰',
+        'surprise': '😲',
+        'neutral': '😐'
+    }
+    
     # Main content
-    col1, col2, col3, col4 = st.columns(4)
+    col1, col2, col3, col4, col5 = st.columns(5)
     
     with col1:
         current_emotion = df['emotion_index'].iloc[-1]
@@ -276,6 +495,13 @@ def main():
         )
     
     with col4:
+        emoji = emotion_emojis.get(current_dominant, '😐')
+        st.metric(
+            "Current Dominant",
+            f"{emoji} {current_dominant.capitalize()}"
+        )
+    
+    with col5:
         trend = "📈 Improving" if delta > 0 else "📉 Declining"
         st.metric("Trend", trend)
     
@@ -303,22 +529,81 @@ def main():
             unsafe_allow_html=True
         )
     
+    # Dominant Emotion Section
+    st.subheader("🎭 Dominant Emotion Analysis")
+    
+    col1, col2 = st.columns(2)
+    
+    with col1:
+        fig_dist = plot_dominant_emotion_distribution(df)
+        st.plotly_chart(fig_dist, use_container_width=True)
+    
+    with col2:
+        fig_timeline = plot_dominant_emotion_timeline(df)
+        st.plotly_chart(fig_timeline, use_container_width=True)
+    
+    # Emotion Intensity Gauges
+    st.subheader("🎯 Current Emotion Intensity")
+    
+    gauge_cols = st.columns(5)
+    emotions_to_show = ['joy', 'anger', 'sadness', 'fear', 'surprise']
+    
+    for idx, emotion in enumerate(emotions_to_show):
+        with gauge_cols[idx]:
+            col_name = f'emotion_{emotion}'
+            if col_name in df.columns:
+                current_value = df[col_name].iloc[-1]
+                fig_gauge = create_emotion_gauge(current_value, emotion)
+                st.plotly_chart(fig_gauge, use_container_width=True)
+    
     # Visualizations
     st.subheader("📈 Emotion Analytics")
     
-    tab1, tab2, tab3, tab4 = st.tabs([
-        "Emotion Trends", "Emotion Index", "Sales Forecast", "Data Table"
+    tab1, tab2, tab3, tab4, tab5, tab6 = st.tabs([
+        "Emotion Trends", "Emotion Index", "Correlation Analysis", 
+        "Sales Forecast", "Emotion Summary", "Data Table"
     ])
     
     with tab1:
         fig = plot_emotion_trends(df)
         st.plotly_chart(fig, use_container_width=True)
+        
+        # Add insights
+        st.markdown("### 📊 Insights")
+        for emotion in emotions_to_show:
+            col_name = f'emotion_{emotion}'
+            if col_name in df.columns:
+                avg_val = df[col_name].mean()
+                trend_val = df[col_name].iloc[-1] - df[col_name].iloc[-7]
+                trend_icon = "📈" if trend_val > 0 else "📉"
+                st.write(f"{trend_icon} **{emotion.capitalize()}**: Avg {avg_val:.2%}, 7-day change {trend_val:+.2%}")
     
     with tab2:
         fig = plot_emotion_index(df)
         st.plotly_chart(fig, use_container_width=True)
+        
+        # Statistics
+        st.markdown("### 📊 Emotion Index Statistics")
+        col1, col2, col3 = st.columns(3)
+        with col1:
+            st.metric("Mean Index", f"{df['emotion_index'].mean():.3f}")
+        with col2:
+            st.metric("Std Deviation", f"{df['emotion_index'].std():.3f}")
+        with col3:
+            st.metric("Range", f"{df['emotion_index'].max() - df['emotion_index'].min():.3f}")
     
     with tab3:
+        fig_corr = plot_emotion_correlation_heatmap(df)
+        st.plotly_chart(fig_corr, use_container_width=True)
+        
+        st.markdown("### 💡 Key Findings")
+        st.write("""
+        - **Positive correlation**: Emotions that increase sales
+        - **Negative correlation**: Emotions that decrease sales
+        - **Strong correlations** (>0.5 or <-0.5) indicate significant relationships
+        """)
+    
+    with tab4:
         with st.spinner("Generating forecast..."):
             # Prepare data for Prophet
             forecaster = ProphetForecaster()
@@ -360,10 +645,68 @@ def main():
             with col3:
                 st.metric("Max Forecast", f"{forecast['yhat'].max():.0f}")
     
-    with tab4:
+    with tab5:
+        st.markdown("### 📋 Emotion Summary Report")
+        
+        # Overall statistics
+        st.markdown("#### Overall Emotion Distribution")
+        emotion_stats = pd.DataFrame({
+            'Emotion': emotions_to_show,
+            'Average Score': [df[f'emotion_{e}'].mean() for e in emotions_to_show if f'emotion_{e}' in df.columns],
+            'Max Score': [df[f'emotion_{e}'].max() for e in emotions_to_show if f'emotion_{e}' in df.columns],
+            'Min Score': [df[f'emotion_{e}'].min() for e in emotions_to_show if f'emotion_{e}' in df.columns],
+        })
+        st.dataframe(emotion_stats.style.format({
+            'Average Score': '{:.2%}',
+            'Max Score': '{:.2%}',
+            'Min Score': '{:.2%}'
+        }), use_container_width=True)
+        
+        # Dominant emotion breakdown
+        st.markdown("#### Dominant Emotion Frequency")
+        emotion_cols_temp = ['emotion_joy', 'emotion_anger', 'emotion_sadness', 
+                            'emotion_fear', 'emotion_surprise']
+        dominant_list = []
+        for _, row in df.iterrows():
+            emotions_dict = {col.replace('emotion_', ''): row[col] 
+                           for col in emotion_cols_temp if col in df.columns}
+            if emotions_dict:
+                dominant_list.append(max(emotions_dict, key=emotions_dict.get))
+        
+        dominant_counts = pd.Series(dominant_list).value_counts()
+        dominant_df = pd.DataFrame({
+            'Emotion': dominant_counts.index.str.capitalize(),
+            'Count': dominant_counts.values,
+            'Percentage': (dominant_counts.values / len(df) * 100).round(2)
+        })
+        st.dataframe(dominant_df, use_container_width=True)
+        
+        # Recommendations
+        st.markdown("#### 🎯 Recommendations")
+        if overall_dominant == 'joy':
+            st.success("✅ Customer sentiment is predominantly positive. Maintain current strategies!")
+        elif overall_dominant == 'anger':
+            st.error("⚠️ High anger detected. Investigate customer complaints and quality issues.")
+        elif overall_dominant == 'sadness':
+            st.warning("😔 Customers show sadness. Consider improving customer support and product quality.")
+        elif overall_dominant == 'fear':
+            st.warning("😰 Fear detected. Address security, safety, or reliability concerns.")
+        elif overall_dominant == 'surprise':
+            st.info("😲 High surprise levels. Could indicate unexpected experiences - verify if positive or negative.")
+    
+    with tab6:
         st.dataframe(
             df.tail(20).sort_values('date', ascending=False),
             use_container_width=True
+        )
+        
+        # Download button
+        csv = df.to_csv(index=False)
+        st.download_button(
+            label="📥 Download Full Data as CSV",
+            data=csv,
+            file_name=f"esci_data_{pd.Timestamp.now().strftime('%Y%m%d')}.csv",
+            mime="text/csv"
         )
     
     # Footer
