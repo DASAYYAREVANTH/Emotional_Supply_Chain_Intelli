@@ -1,0 +1,179 @@
+# Emotional Supply Chain Intelligence - Configuration
+
+# Application Settings
+app:
+  name: "Emotional Supply Chain Intelligence"
+  version: "1.0.0"
+  environment: "development"  # development, staging, production
+  debug: true
+
+# Data Settings
+data:
+  raw_path: "data/raw"
+  processed_path: "data/processed"
+  sample_path: "data/sample"
+  output_path: "data/output"
+  
+  # File formats
+  input_format: "csv"
+  encoding: "utf-8"
+  date_format: "%Y-%m-%d"
+
+# Emotion Analysis Settings
+emotion:
+  # Model configuration
+  model:
+    name: "bert-base-uncased"
+    type: "transformers"  # transformers, custom
+    cache_dir: "models/cache"
+    
+  # Emotion categories
+  categories:
+    - "joy"
+    - "anger"
+    - "sadness"
+    - "fear"
+    - "surprise"
+    - "disgust"
+    - "neutral"
+  
+  # Processing parameters
+  batch_size: 32
+  max_length: 512
+  truncation: true
+  padding: true
+  
+  # Emotion Index calculation
+  index:
+    weights:
+      joy: 1.0
+      surprise: 0.5
+      neutral: 0.0
+      disgust: -0.5
+      sadness: -0.7
+      fear: -0.8
+      anger: -1.0
+    aggregation: "mean"  # mean, weighted_mean, median
+
+# Forecasting Settings
+forecasting:
+  # Prophet settings
+  prophet:
+    growth: "linear"  # linear, logistic
+    seasonality_mode: "multiplicative"  # additive, multiplicative
+    yearly_seasonality: true
+    weekly_seasonality: true
+    daily_seasonality: false
+    changepoint_prior_scale: 0.05
+    seasonality_prior_scale: 10
+    
+  # SARIMAX settings
+  sarimax:
+    order: [1, 1, 1]
+    seasonal_order: [1, 1, 1, 12]
+    trend: "c"  # n, c, t, ct
+    
+  # General settings
+  forecast_periods: 30
+  confidence_interval: 0.95
+  train_test_split: 0.8
+
+# Alert Settings
+alerts:
+  enabled: true
+  
+  # Threshold configuration
+  thresholds:
+    emotion_index:
+      critical: -0.7
+      warning: -0.5
+    negative_sentiment_ratio:
+      critical: 0.6
+      warning: 0.4
+    forecast_error:
+      critical: 0.3
+      warning: 0.2
+  
+  # Notification channels
+  channels:
+    email: false
+    slack: false
+    console: true
+
+# Dashboard Settings
+dashboard:
+  # Streamlit configuration
+  streamlit:
+    port: 8501
+    theme: "light"  # light, dark
+    title: "ESCI Dashboard"
+    layout: "wide"  # centered, wide
+    
+  # Refresh settings
+  auto_refresh: true
+  refresh_interval: 300  # seconds
+  
+  # Visualization
+  chart_height: 400
+  color_scheme:
+    primary: "#1f77b4"
+    secondary: "#ff7f0e"
+    success: "#2ca02c"
+    warning: "#ffbb00"
+    danger: "#d62728"
+
+# Database Settings
+database:
+  type: "sqlite"  # sqlite, postgresql, mysql
+  sqlite:
+    path: "data/esci.db"
+  postgresql:
+    host: "localhost"
+    port: 5432
+    database: "esci"
+    username: "user"
+    password: "password"
+
+# API Settings
+api:
+  enabled: false
+  host: "0.0.0.0"
+  port: 8000
+  workers: 4
+  
+  # Rate limiting
+  rate_limit:
+    enabled: true
+    requests_per_minute: 60
+
+# BI Integration
+bi_integration:
+  tableau:
+    enabled: false
+    server: "https://tableau.example.com"
+    site_id: "your-site"
+    project: "ESCI"
+    
+  power_bi:
+    enabled: false
+    workspace_id: "your-workspace-id"
+    dataset_id: "your-dataset-id"
+
+# Logging Settings
+logging:
+  level: "INFO"  # DEBUG, INFO, WARNING, ERROR, CRITICAL
+  format: "%(asctime)s - %(name)s - %(levelname)s - %(message)s"
+  file: "logs/esci.log"
+  rotation: "1 day"
+  retention: "30 days"
+
+# Performance Settings
+performance:
+  # Multiprocessing
+  use_multiprocessing: true
+  n_jobs: -1  # -1 for all cores
+  
+  # Caching
+  cache_enabled: true
+  cache_dir: "cache/"
+  cache_ttl: 3600  # seconds
